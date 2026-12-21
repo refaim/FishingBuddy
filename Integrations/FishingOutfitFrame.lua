@@ -26,15 +26,15 @@ local function ItemBonusPoints(item)
 	 match = FishingBuddy.GetFishingSkillName().." %+(%d+)";
       end
       FishingOutfitTooltip:SetHyperlink("item:"..item);
-      local bodyslot = FishingOutfitTooltipTextLeft2:GetText();
-      local textline = 2;
-      while (bodyslot) do
-	 local _,_,bonus = string.find(bodyslot, match);
-	 if bonus then
-	    points = points + bonus;
+      for textline = 2, FishingOutfitTooltip:NumLines() do
+	 local line = getglobal("FishingOutfitTooltipTextLeft"..textline);
+	 local text = line and line:GetText();
+	 if ( text ) then
+	    local _,_,bonus = string.find(text, match);
+	    if ( bonus ) then
+	       points = points + bonus;
+	    end
 	 end
-	 textline = textline + 1;
-	 bodyslot = getglobal("FishingOutfitTooltipTextLeft"..textline):GetText();
       end
       -- See if the Eternium Fishing Line has been applied
       local _,_,check, enchant = string.find(item, "^(%d+):(%d+)");
@@ -66,8 +66,9 @@ end
 
 -- outfit support functions
 local function GetWasWearing()
-   if FishingBuddy_Player["WasWearing"] then
-      return FishingBuddy_Player["WasWearing"];
+   local outfit = FishingBuddy_Player["WasWearing"];
+   if ( outfit and next(outfit) ) then
+      return outfit;
    end
 end
 
@@ -76,7 +77,10 @@ local function SetWasWearing(outfit)
 end
 
 local function GetOutfit()
-   return FishingBuddy_Player["Outfit"];
+   local outfit = FishingBuddy_Player["Outfit"];
+   if ( outfit and next(outfit) ) then
+      return outfit;
+   end
 end
 
 local saved_outfit;
@@ -94,7 +98,7 @@ FishingBuddy.OutfitFrame.Update = function(elapsed)
    end
 end
 
-local function UpdateStyleInfo()
+local function UpdateStyleInfo(outfit)
    local points = BonusPoints(outfit);
    if ( points >= 0 ) then
       points = "+"..points;
@@ -118,7 +122,7 @@ local function OutfitChanged(button)
    if ( outfit ) then
       SetOutfit(outfit);
    end
-   UpdateStyleInfo();
+   UpdateStyleInfo(outfit);
    FishingOutfitFrame.valid = true;
    updateWait = DEFAULTUPDATE_WAIT;
    FishingOutfitUpdate:Show();
@@ -135,24 +139,8 @@ FishingBuddy.OutfitFrame.OnShow = function()
    end
 end
 
-FishingBuddy.OutfitFrame.OnLoad = function()
-   -- Handle the override
-   if ( OutfitDisplayFrame_OnLoad ) then
-      OutfitDisplayFrame_OnLoad();
-      FishingOutfitSkill.tooltip = FishingBuddy.CONFIG_SKILL_INFO;
-      FishingOutfitStyle.tooltip = FishingBuddy.CONFIG_STYLISH_INFO;
-      FishingOutfitSwitchButton:SetText(FishingBuddy.SWITCHOUTFIT);
-      FishingOutfitFrame.OutfitChanged = OutfitChanged;
-   else
-      FishingBuddy.DisableSubFrame("FishingOutfitFrame");
-   end
-end
-
-FishingBuddy.OutfitFrame.OnHide = function()
-   -- OutfitChanged();
-end
-
 local function ODF_Initialize()
+   saved_outfit = GetOutfit();
    OutfitDisplayFrame_SetOutfit(FishingOutfitFrame, saved_outfit);
 end
 
@@ -176,11 +164,11 @@ FishingBuddy.OutfitFrame.Choose = ODF_Choose;
 local function ODF_Switch()
    if (CursorHasItem()) then
       FishingBuddy.UIError(FishingBuddy.CURSORBUSYMSG);
-      return false;
+      return;
    end
    if ( OutfitDisplayFrame_IsSwapping() ) then
       FishingBuddy.UIError(OUTFITDISPLAYFRAME_TOOFASTMSG);
-      return false;
+      return;
    end
    
    local isfishing = FishingBuddy.API.IsFishingPole();
@@ -194,17 +182,16 @@ local function ODF_Switch()
       else
 	 msg = FishingBuddy.CANTSWITCHBACK;
 	 SetWasWearing(nil);
-	 StartedFishing = nil;
       end
       
       if ( msg ) then
 	 FishingBuddy.UIError(msg);
-	 return false;
+	 return;
       end
       local check = OutfitDisplayFrame_SwitchOutfit(waswearing);
       if ( check ) then
 	 SetWasWearing(nil);
-	 FishingBuddy.OutfitManager.CheckSwitch(false);
+	 return isfishing;
       end
    elseif ( outfit ) then
       local msg;
@@ -215,30 +202,29 @@ local function ODF_Switch()
       end
       if ( msg ) then
 	 FishingBuddy.UIError(msg);
-	 return false;
+	 return;
       end
       local waswearing = OutfitDisplayFrame_SwitchOutfit(outfit);
       if ( waswearing ) then
 	 SetWasWearing(waswearing);
-	 FishingBuddy.OutfitManager.CheckSwitch(true);
+	 return isfishing;
       end
    else
       FishingBuddy.UIError(FishingBuddy.NOOUTFITDEFINED);
    end
-   return true;
 end
 
 FishingBuddy.OutfitFrame.Button_OnClick = function()
    -- make sure we have the current state
    SetOutfit(OutfitDisplayFrame_GetOutfit(FishingOutfitFrame));
-   ODF_Switch();
+   FishingBuddy.OutfitManager.Switch();
 end
 
 -- outfit debugging functions
 FishingBuddy.Commands["outfit"] = {};
 FishingBuddy.Commands["outfit"].func =
    function(what)
-      if ( what and OutfitDisplayFrame_OnLoad ) then
+      if ( what and FishingOutfitFrame ) then
 	 if ( what == FishingBuddy.RESET ) then
 	    SetWasWearing(nil);
 	 elseif ( what == "dump" ) then
@@ -251,9 +237,43 @@ FishingBuddy.Commands["outfit"].func =
       return true;
    end;
 
-if ( OutfitDisplayFrame_OnLoad ) then
-   FishingBuddy.OutfitManager.RegisterManager("OutfitDisplayFrame",
-                                              ODF_Initialize,
-					      ODF_Choose,
-                                              ODF_Switch);
+function FishingBuddy.OutfitFrame.Create()
+   if not IsAddOnLoaded("OutfitDisplayFrame") or type(OutfitDisplayFrame_OnLoad) ~= "function" then
+      return;
+   end
+
+   -- The provider's template runs its own OnLoad and supplies the equipment slots.
+   local frame = CreateFrame("Frame", "FishingOutfitFrame", FishingBuddyFrame, "OutfitDisplayFrame");
+   frame:Hide();
+   frame:SetAllPoints(FishingBuddyFrame);
+   frame:EnableMouse(true);
+   frame:SetScript("OnShow", FishingBuddy.OutfitFrame.OnShow);
+   frame.OutfitChanged = OutfitChanged;
+
+   local skill = CreateFrame("Button", "FishingOutfitSkill", frame, "FishingOutfitFrameLabel");
+   skill:SetPoint("RIGHT", FishingOutfitFrameHandsSlotCheckBox, "LEFT", -15, 0);
+   skill.tooltip = FishingBuddy.CONFIG_SKILL_INFO;
+
+   local style = CreateFrame("Button", "FishingOutfitStyle", frame, "FishingOutfitFrameLabel");
+   style:SetPoint("TOPLEFT", skill, "BOTTOMLEFT", 0, 0);
+   style.tooltip = FishingBuddy.CONFIG_STYLISH_INFO;
+
+   local switch = CreateFrame("Button", "FishingOutfitSwitchButton", frame, "UIPanelButtonTemplate");
+   switch:SetWidth(160);
+   switch:SetHeight(21);
+   switch:SetPoint("TOP", frame, "TOP", 0, -48);
+   switch:SetText(FishingBuddy.SWITCHOUTFIT);
+   switch:SetScript("OnClick", FishingBuddy.OutfitFrame.Button_OnClick);
+   switch:SetScript("OnEnter", function()
+      GameTooltip:SetOwner(this, "ANCHOR_RIGHT");
+      GameTooltip:SetText(FishingBuddy.SWITCHOUTFIT_INFO);
+      GameTooltip:Show();
+   end);
+   switch:SetScript("OnLeave", function() GameTooltip:Hide() end);
+
+   local update = CreateFrame("Frame", "FishingOutfitUpdate", frame);
+   update:Hide();
+   update:SetScript("OnUpdate", function() FishingBuddy.OutfitFrame.Update(arg1) end);
+
+   FishingBuddy.OutfitManager.RegisterManager("OutfitDisplayFrame", ODF_Initialize, ODF_Choose, ODF_Switch);
 end

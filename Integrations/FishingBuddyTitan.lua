@@ -2,12 +2,8 @@
 
 FishingBuddy.Titan = {};
 
-FishingBuddy.Titan.OnLoad = function()
-   if not TitanPanelButton_UpdateButton then
-      return;
-   end
-
-   this.registry = {
+local function SetRegistry(button)
+   button.registry = {
       id = FishingBuddy.ID,
       menuText = FishingBuddy.NAME,
       version = FishingBuddy.VERSION,
@@ -21,7 +17,7 @@ FishingBuddy.Titan.OnLoad = function()
       }
    };	
 
-   this:RegisterEvent("PLAYER_ENTERING_WORLD");
+   button:RegisterEvent("PLAYER_ENTERING_WORLD");
 end
 
 FishingBuddy.Titan.OnClick = function(button)
@@ -56,3 +52,26 @@ function TitanPanelRightClickMenu_PrepareFishingBuddyMenu()
 				       TITAN_PANEL_MENU_FUNC_HIDE);
 end
 
+
+if (IsAddOnLoaded("Titan") or IsAddOnLoaded("TitanPanel"))
+      and type(TitanPanelButton_OnLoad) == "function"
+      and type(TitanPanelButton_OnClick) == "function"
+      and type(TitanPanelButton_UpdateButton) == "function"
+      and type(TitanPanelButton_UpdateTooltip) == "function" then
+   local button = CreateFrame("Button", "TitanPanelFishingBuddyButton", UIParent, "TitanPanelIconTemplate");
+   button:SetFrameStrata("FULLSCREEN");
+   button:SetToplevel(true);
+   SetRegistry(button);
+
+   -- Titan registers the plugin from the legacy 'this' global.
+   local previous = this;
+   this = button;
+   TitanPanelButton_OnLoad();
+   this = previous;
+
+   button:SetScript("OnEvent", FishingBuddy.Titan.OnEvent);
+   button:SetScript("OnClick", function()
+      FishingBuddy.Titan.OnClick(arg1);
+      TitanPanelButton_OnClick(arg1);
+   end);
+end

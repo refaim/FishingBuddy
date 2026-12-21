@@ -53,7 +53,7 @@ end
 FishingBuddy.OutfitManager.ItemStylePoints = function(itemno, enchant)
    local points = 0;
    if ( itemno ) then
-      itemono = tonumber(itemno);
+      itemno = tonumber(itemno);
       enchant = tonumber(enchant);
       if (Accessories[itemno]) then
 	 points = points + Accessories[itemno].score;
@@ -89,11 +89,13 @@ local function HasManager()
 end
 FishingBuddy.OutfitManager.HasManager = HasManager;
 
+local current_manager;
+
 FishingBuddy.OutfitManager.Switch = function(outfitname)
-   if ( HasManager() ) then
-      local outfitter = FishingBuddy.GetSetting("OutfitManager");
-      if ( outfitter and OutfitManagers[outfitter] ) then
-         local wasPole = OutfitManagers[outfitter].Switch(outfitname);
+   local outfitter = current_manager and OutfitManagers[current_manager];
+   if ( outfitter ) then
+      local wasPole = outfitter.Switch(outfitname);
+      if ( wasPole ~= nil ) then
          CheckSwitch(not wasPole);
       end
    else
@@ -103,14 +105,16 @@ FishingBuddy.OutfitManager.Switch = function(outfitname)
    FishingBuddy.API.FishingMode();
 end
 
-local current_manager;
-
 local function OutfitManagerMenuSetup()
    for manager,_ in OutfitManagers do
       local mgr = manager;
       local info = {};
       info.text = manager;
-      info.func = function() FishingBuddy.OutfitManager.ChooseManager(mgr); end;
+      info.func = function()
+         if ( FishingBuddy.OutfitManager.ChooseManager(mgr) ) then
+            FishingBuddy.SetSetting("OutfitManager", mgr);
+         end
+      end;
       info.checked = ( current_manager == manager )
       UIDropDownMenu_AddButton(info);
    end
@@ -171,7 +175,7 @@ FishingBuddy.OutfitManager.Initialize = function()
 	 current_manager = next(OutfitManagers);
       else
 	 current_manager = FishingBuddy.GetSetting("OutfitManager");
-	 if ( not manager or not OutfitManagers[manager] ) then
+	 if ( not current_manager or not OutfitManagers[current_manager] ) then
 	    -- no valid ones, use the first one
 	    current_manager = next(OutfitManagers);
 	 end

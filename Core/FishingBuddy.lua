@@ -8,15 +8,23 @@ local POLES = {
    ["Strong Fishing Pole"] = "6365:0:0:0",
    ["Darkwood Fishing Pole"] = "6366:0:0:0",
    ["Big Iron Fishing Pole"] = "6367:0:0:0",
+   ["Driftwood Fishing Pole"] = "7010:0:0:0",
    ["Blump Family Fishing Pole"] = "12225:0:0:0",
    ["Nat Pagle's Extreme Angler FC-5000"] = "19022:0:0:0",
    ["Arcanite Fishing Pole"] = "19970:0:0:0",
+   ["Crude Fishing Rod"] = "42096:0:0:0",
+   ["Reliable Fishing Rod"] = "42105:0:0:0",
+   ["Mastercraft Fishing Rod"] = "42123:0:0:0",
    -- yeah, so you can't really use these (for now :-)
    ["Dwarven Fishing Pole"] = "3567:0:0:0",
    ["Goblin Fishing Pole"] = "4598:0:0:0",
 }
 
 local FISHINGLURES = {
+   [114] = "Simple Fishing Lure",	-- 50 for 10 mins
+   [125] = "Spicy Fishing Lure",	-- 75 for 10 mins
+   [133] = "Savory Fishing Lure",	-- 100 for 5 mins
+   [145] = "Premium Fishing Lure",	-- 125 for 5 mins
    [6533] = "Aquadynamic Fish Attractor",	-- 100 for 5 mins
    [7307] = "Flesh Eating Worm",		-- 75 for 10 mins
    [6532] = "Bright Baubles",			-- 75 for 10 mins
@@ -511,11 +519,11 @@ local function AddZoneIndex(zone, subzone)
       subzonemapping[zidx][subzone] = table.getn(FishingBuddy_Info["SubZones"][zidx]);
       -- keep sort helpers up to date
       if ( FishingBuddy.SortedByZone ) then
-         FishingBuddy.SortedByZone[zone] = {};
+         if ( not FishingBuddy.SortedByZone[zone] ) then
+            FishingBuddy.SortedByZone[zone] = {};
+         end
          tinsert(FishingBuddy.SortedByZone[zone], subzone);
          table.sort(FishingBuddy.SortedByZone[zone]);
-         tinsert(FishingBuddy.SortedSubZones, subzone);
-         table.sort(FishingBuddy.SortedSubZones);
       end
    end
    return zidx, subzonemapping[zidx][subzone];
@@ -607,11 +615,9 @@ local function IsFishingPole()
    -- that matches the fishing pole texture, then we have a fishing pole
    if ( itemTexture and string.find(itemTexture, "INV_Fishingpole") ) then
       local link = GetInventoryItemLink("player", slot);
-	  local _, id, _ = SplitLink(link);
+      local _, id = SplitLink(link);
       -- Make sure it's not "Nat Pagle's Fish Terminator"
-      if ( not string.find(id, "^19944") ) then
-         return true;
-       end
+      return not id or not string.find(id, "^19944:");
    end
    return false;
 end
@@ -786,13 +792,11 @@ local function AddFishie(color, id, name, zone, subzone, texture, quantity, qual
       if ( not FishingBuddy.ByFishie[id] ) then
 	 FishingBuddy.ByFishie[id] = {};
       end
-      if ( not FishingBuddy.ByFishie[id][subzone] ) then
-	 FishingBuddy.ByFishie[id][sidx] = quantity;
-      else
-	 FishingBuddy.ByFishie[id][sidx] = FishingBuddy.ByFishie[id][sidx] + quantity;
-      end
+      local indexer = zidx.."."..sidx;
+      local locations = FishingBuddy.ByFishie[id];
+      locations[indexer] = (locations[indexer] or 0) + quantity;
    end
-   FishingBuddy.Locations.DataChanged(zone, subzone, fishie);
+   FishingBuddy.Locations.DataChanged();
    FishingBuddy.WatchUpdate();
 end
 FishingBuddy.AddFishie = AddFishie;
@@ -898,8 +902,8 @@ end
 local function StopFishingMode()
    if ( FishingBuddy.StartedFishing ) then
       FishingBuddy.EnhanceFishingSounds(false);
-      FishingBuddy.WatchUpdate();
       FishingBuddy.StartedFishing = nil;
+      FishingBuddy.WatchUpdate();
       EventRegistration(FishingBuddyRoot, ModeEventTable, false);
    end
    if ( resetClickToMove ) then

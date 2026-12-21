@@ -607,24 +607,21 @@ FishingInit.SetupByFishie = function()
 end
 
 FishingInit.InitSortHelpers = function()
-   local fh = FishingBuddy_Info["FishingHoles"];
    FishingBuddy.SortedZones = {};
    FishingBuddy.SortedByZone = {};
-   FishingBuddy.SortedSubZones = {};
    for zidx,zone in FishingBuddy_Info["ZoneIndex"] do
       tinsert(FishingBuddy.SortedZones, zone);
-      FishingBuddy.SortedByZone[zone] = {};
-      if ( fh[zidx] ) then
-	 for sidx in fh[zidx] do
-	    local subzone = FishingBuddy_Info["SubZones"][zidx][sidx];
-	    tinsert(FishingBuddy.SortedByZone[zone], subzone);
-	    tinsert(FishingBuddy.SortedSubZones, subzone);
-	 end
-	 table.sort(FishingBuddy.SortedByZone[zone]);
+      local sorted = {};
+      local subzones = FishingBuddy_Info["SubZones"][zidx];
+      if ( subzones ) then
+         for _, subzone in subzones do
+            tinsert(sorted, subzone);
+         end
+         table.sort(sorted);
       end
+      FishingBuddy.SortedByZone[zone] = sorted;
    end
    table.sort(FishingBuddy.SortedZones);
-   table.sort(FishingBuddy.SortedSubZones);
 end
 
 FishingInit.InitSettings = function()
@@ -707,7 +704,7 @@ FishingBuddy.Initialize = function()
 	 local v, b, d = GetBuildInfo();
 	 WOW.build = b;
 	 WOW.date = d;
-	 local s,e,maj,min,dot = string.find("(%d+).(%d+).(%d+)", v);
+	 local s,e,maj,min,dot = string.find(v, "^(%d+)%.(%d+)%.(%d+)");
 	 WOW.major = tonumber(maj);
 	 WOW.minor = tonumber(min);
 	 WOW.dot = tonumber(dot);

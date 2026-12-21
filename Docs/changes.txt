@@ -1,3 +1,19 @@
+Version 0.8.9
+- Reorganizes Lua, XML, translations, and documentation into a single
+  FishingBuddy folder, preserving TOC load order and native key bindings.
+- Loads the OutfitDisplayFrame, Titan/TitanPanel, and InfoBar integrations
+  only when their dependencies are active, avoiding missing template warnings.
+- Fixes /fb switch to use the active outfit manager and fall back to Outfitter
+  when it is the only one available.
+- Preserves the POLES table and lure IDs from Dusk's OctoWoW adaptation.
+- Keeps settings and catch history in their existing format.
+- Fixes catch counts and percentages by location, including subzones with
+  the same name in different zones.
+- Saves the selected outfit manager and preserves existing Outfitter sets.
+- Fixes fishing pole detection, Fish Watcher updates, and the fallback
+  to English on clients without a matching translation.
+- Adds installation instructions, commands, and credits to the README.
+
 Version 0.8.8e
 - Split out FBEnEspagnol addon to a separate download (new <ui.worldofwar.net> feature
 

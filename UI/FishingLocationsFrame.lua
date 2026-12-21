@@ -87,17 +87,17 @@ local function FishiesChanged()
       local locsort = {};
       local total = 0;
       for indexer,count in FishingBuddy.ByFishie[fishid] do
-         local _,_,zidx,sidx = string.find(indexer, "(%d+).(%d+)");
+         local _,_,zidx,sidx = string.find(indexer, "^(%d+)%.(%d+)$");
          zidx = tonumber(zidx);
          sidx = tonumber(sidx);
-         if ( not zonetotals[zidx] ) then
+         if ( not zonetotals[indexer] ) then
             if ( fh[zidx] and fh[zidx][sidx] ) then
                local tot = 0;
                local fi = fh[zidx][sidx];
                for f in fi do
                   tot = tot + fi[f];
                end
-               zonetotals[zidx] = tot;
+               zonetotals[indexer] = tot;
             end
          end
          local info = {};
@@ -111,7 +111,7 @@ local function FishiesChanged()
 	    info.text = FishingBuddy.UNKNOWN;
 	 end
          info.count = count;
-         info.total = zonetotals[zidx];
+         info.total = zonetotals[indexer];
          if ( not info.total or info.total == 0) then
             info.total = 1;
          end
@@ -196,25 +196,34 @@ end
 local function SubZonesChanged()
    local fh = FishingBuddy_Info["FishingHoles"];
    local ff = FishingBuddy_Info["Fishies"];
-   local mapping = {};
-   for zone in fh do
-      for subzone in fh[zone] do
-         mapping[subzone] = zone;
+   local locations = {};
+   for zidx, subzones in fh do
+      for sidx in subzones do
+         tinsert(locations, {
+            zone = FishingBuddy_Info["ZoneIndex"][zidx],
+            subzone = FishingBuddy_Info["SubZones"][zidx][sidx],
+            zidx = zidx,
+            sidx = sidx,
+         });
       end
    end
+   table.sort(locations, function(a, b)
+      if ( a.subzone == b.subzone ) then
+         return a.zone < b.zone;
+      end
+      return a.subzone < b.subzone;
+   end);
    local line = 1;
-   local zonecount = table.getn(FishingBuddy.SortedSubZones);
-   for i=1,zonecount,1 do
-      local subzone = FishingBuddy.SortedSubZones[i];
-      local zone = mapping[subzone];
-      local count, total = FishCount(zone, subzone);
+   for _, location in ipairs(locations) do
+      local zone, subzone = location.zone, location.subzone;
+      local _, total = FishCount(zone, subzone);
       if ( total > 0 ) then
-	 local zidx, sidx = FishingBuddy.GetZoneIndex(zone, subzone);
+	 local zidx, sidx = location.zidx, location.sidx;
 	 local tipinfo = nil;
 	 if ( FishingBuddy_Info["FishingSkill"][zidx] and FishingBuddy_Info["FishingSkill"][zidx][sidx] ) then
         tipinfo = { skill = FishingBuddy_Info["FishingSkill"][zidx][sidx] };
 	 end
-	 MakeInfo(line, 0, true, true, false, subzone, tipinfo);
+	 MakeInfo(line, 0, true, true, false, subzone, tipinfo, zone.."."..subzone);
 	 line = line + 1;
 	 local fishsort = {};
 	 for fishid in fh[zidx][sidx] do

@@ -2,14 +2,10 @@
 
 FishingBuddy.InfoBar = {};
 
-FishingBuddy.InfoBar.OnLoad = function()
-   if ( not InfoBarFrame ) then
-      return;
-   end
+local function ConfigureButton(button)
+   button:RegisterForClicks("LeftButtonUp", "RightButtonUp");
 
-   this:RegisterForClicks("LeftButtonUp", "RightButtonUp");
-
-   this.info = {
+   button.info = {
       name = FishingBuddy.NAME,
       version = FishingBuddy.CURRENTVERSION/100,
       tooltip = FishingBuddy.InfoBar.Tooltip,
@@ -35,9 +31,6 @@ FishingBuddy.InfoBar.OnClick = function(button)
    end
 end
 
-FishingBuddy.InfoBar.OnEvent = function()
-end
-
 FishingBuddy.InfoBar.Tooltip = function()
    return FishingBuddy.TooltipBody("InfoBarClickToSwitch");
 end
@@ -45,4 +38,25 @@ end
 FishingBuddy.InfoBar.Menu_Initialize = function()
    FishingBuddy.MakeDropDown(FishingBuddy.CLICKTOSWITCH_ONOFF,
 		"InfoBarClickToSwitch");
+end
+
+if IsAddOnLoaded("InfoBar") and InfoBarFrame then
+   local button = CreateFrame("Button", "IB_FishingBuddy", InfoBarFrame, "IB_BaseFrame");
+   button:SetWidth(16);
+   button:SetHeight(16);
+   local icon = button:CreateTexture("IB_FishingBuddyIcon", "ARTWORK");
+   icon:SetWidth(16);
+   icon:SetHeight(16);
+   icon:SetTexture("Interface\\AddOns\\FishingBuddy\\Icons\\Fishing-Icon");
+   icon:SetPoint("LEFT", button, "LEFT", 0, 0);
+
+   local menu = CreateFrame("Frame", "FishingBuddyInfoBarMenu", button, "UIDropDownMenuTemplate");
+   menu:SetFrameLevel(0);
+   UIDropDownMenu_SetWidth(180, menu);
+   menu:SetScript("OnShow", function()
+      UIDropDownMenu_Initialize(this, FishingBuddy.InfoBar.Menu_Initialize, "MENU");
+   end);
+
+   ConfigureButton(button);
+   button:SetScript("OnClick", function() FishingBuddy.InfoBar.OnClick(arg1) end);
 end

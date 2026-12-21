@@ -1,5 +1,9 @@
 -- Interface with the Outfitter addon by mundocani
 
+if ( not Outfitter_OnLoad ) then
+   return;
+end
+
 local function OutfitterSwitch(outfitName)
    -- this uses a static string of "Fishing" *not* the translation
    local vOut, vCat, vInd = Outfitter_FindOutfitByStatID("Fishing");
@@ -13,37 +17,17 @@ local function OutfitterSwitch(outfitName)
       end
       Outfitter_Update(true);
       return wasPole;
-   end
-end
-
-local function CleanOutDuplicates(vName)
-   local count = 0;
-   for vCategoryID, vOutfits in gOutfitter_Settings.Outfits do
-      for vOutfitIndex, vOutfit in vOutfits do
-	     if ( vOutfit.Name == vName ) then
-			count = count + 1;
-		 end
-      end
-   end
-   if ( count > 0 ) then
-      -- nuke all of the outfits named 'Fishing Buddy' since they're
-      -- likely wrong, so that we can create a new 'good' one
-      local vOut,_,_ = Outfitter_FindOutfitByName(vName);
-      while ( vOut ) do
-         Outfitter_DeleteOutfit(vOut);
-         vOut,_,_ = Outfitter_FindOutfitByName(vName);
-      end
+   else
+      FishingBuddy.UIError(FishingBuddy.NOOUTFITDEFINED);
    end
 end
 
 local function OutfitterInitialize()
    if ( gOutfitter_Settings ) then
-      local vName = "Fishing Buddy";
-      CleanOutDuplicates(vName);
       -- create the default fishing outfit, if it doesn't exist
       local vOut,_,_ = Outfitter_FindOutfitByStatID("Fishing");
       if ( not vOut ) then
-         vOut = Outfitter_GenerateSmartOutfit(vName, "Fishing", OutfitterItemList_GetEquippableItems(true));
+         vOut = Outfitter_GenerateSmartOutfit("Fishing Buddy", "Fishing", OutfitterItemList_GetEquippableItems(true));
          if ( vOut ) then
             local vCategoryID = Outfitter_AddOutfit(vOut);
             -- we're done
@@ -117,7 +101,7 @@ local function Patch_OutfitterItem_OnEnter(pItem)
 	 bp = Outfitter_cFishingStatName.." "..bp;
 	 local sp = StylePoints(vOutfit);
 	 local pstring;
-	 if ( points == 1 ) then
+	 if ( sp == 1 ) then
 	    pstring = FishingBuddy.POINT;
 	 else
 	    pstring = FishingBuddy.POINTS;
@@ -129,12 +113,12 @@ local function Patch_OutfitterItem_OnEnter(pItem)
    end
 end
 -- point to our new function so we get our own tooltip
-OutfitterItem_OnEnter = Patch_OutfitterItem_OnEnter;
-
-if ( Outfitter_OnLoad ) then
-   FishingBuddy.OutfitManager.RegisterManager("Outfitter",
-					      OutfitterInitialize,
-					      function(useme) end,
-					      OutfitterSwitch);
+if ( Saved_OutfitterItem_OnEnter ) then
+   OutfitterItem_OnEnter = Patch_OutfitterItem_OnEnter;
 end
+
+FishingBuddy.OutfitManager.RegisterManager("Outfitter",
+                                           OutfitterInitialize,
+                                           function(useme) end,
+                                           OutfitterSwitch);
 

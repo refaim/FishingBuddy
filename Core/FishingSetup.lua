@@ -84,7 +84,9 @@ Setup.Translate = function()
    if ( FBEnEspagnolFlag ) then
       locale = "esES";
    end
-   --locale = "deDE";
+   if ( not FishingTranslations[locale] ) then
+      locale = "enUS";
+   end
    Setup.LoadTranslation(locale);
    if ( locale ~= "enUS" ) then
       Setup.LoadTranslation("enUS");

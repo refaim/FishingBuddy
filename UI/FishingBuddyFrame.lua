@@ -75,10 +75,10 @@ local function ShowSubFrame(frameName)
 end
 
 function ToggleFishingBuddyFrame(tab)
-   if ( tab == "FishingOutfitFrame" and not OutfitDisplayFrame_OnLoad and not FishingOutfitFrame:IsVisible() ) then
+   local subFrame = getglobal(tab);
+   if ( tab == "FishingOutfitFrame" and not FishingBuddyFrameTab2:IsShown() ) then
       return;
    end
-   local subFrame = getglobal(tab);
    if ( subFrame ) then
       local id = subFrame:GetID();
       PanelTemplates_SetTab(FishingBuddyFrame, id);
@@ -116,6 +116,7 @@ end
 
 function FishingBuddyFrame_OnEvent(event)
    if ( event == "VARIABLES_LOADED" ) then
+      this:UnregisterEvent("VARIABLES_LOADED");
       -- set up mappings
       for frame,info in SUBFRAMES do
 	 local f = getglobal(frame);
